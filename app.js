@@ -117,7 +117,17 @@ const DEFAULT_REFLECTIONS = [
   }
 ];
 
+// ================= CRYPTO HELPERS =================
+async function hashStringSHA256(str) {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(str);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
 let state = {
+  currentUser: null,
   decisions: [],
   reflections: [],
   activeTab: 'landing',
@@ -133,44 +143,93 @@ let state = {
 
 // Load state from localStorage or use default mock data
 function loadState() {
-  const data = localStorage.getItem(LOCAL_STORAGE_KEY);
-  if (data) {
-    try {
-      state = JSON.parse(data);
-      // Ensure default values exist
-      if (!state.decisions) state.decisions = [];
-      if (!state.reflections) state.reflections = [];
-      if (!state.activeTab) state.activeTab = 'landing';
-      if (!state.theme) state.theme = DEFAULT_THEME;
-      if (!state.filters) state.filters = { searchQuery: '', status: 'All', category: 'All' };
-      if (!state.sortOption) state.sortOption = 'date-added';
-    } catch (e) {
-      console.error('Failed to parse localStorage data, resetting to defaults.', e);
-      resetStateToDefaults();
+  // Theme is global
+  const storedTheme = localStorage.getItem('decision_debt_tracker_theme');
+  if (storedTheme) {
+    state.theme = storedTheme;
+  }
+
+  // Session
+  const currentUser = localStorage.getItem('decision_debt_tracker_current_user');
+  if (currentUser) {
+    state.currentUser = currentUser;
+    
+    // Load specific workspace
+    const workspaceKey = `decision_debt_workspace_${currentUser}`;
+    const workspaceData = localStorage.getItem(workspaceKey);
+    if (workspaceData) {
+      try {
+        const workspace = JSON.parse(workspaceData);
+        state.decisions = workspace.decisions || [];
+        state.reflections = workspace.reflections || [];
+      } catch (e) {
+        console.error('Failed to parse user workspace, initializing empty.', e);
+        state.decisions = [];
+        state.reflections = [];
+      }
+    } else {
+      state.decisions = [];
+      state.reflections = [];
     }
   } else {
-    resetStateToDefaults();
+    state.currentUser = null;
+    state.decisions = [];
+    state.reflections = [];
   }
-}
 
-function saveStateToLocalStorage() {
-  localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state));
-}
-
-function resetStateToDefaults() {
-  state.decisions = [...DEFAULT_DECISIONS];
-  state.reflections = [...DEFAULT_REFLECTIONS];
-  state.activeTab = 'landing';
-  state.theme = DEFAULT_THEME;
+  // UI state from session (non-critical)
+  state.activeTab = localStorage.getItem('decision_debt_tracker_active_tab') || 'landing';
   state.selectedDecisionId = null;
   state.filters = { searchQuery: '', status: 'All', category: 'All' };
   state.sortOption = 'date-added';
-  saveStateToLocalStorage();
+}
+
+function saveStateToLocalStorage() {
+  localStorage.setItem('decision_debt_tracker_theme', state.theme);
+  localStorage.setItem('decision_debt_tracker_active_tab', state.activeTab);
+  
+  if (state.currentUser) {
+    localStorage.setItem('decision_debt_tracker_current_user', state.currentUser);
+    const workspaceKey = `decision_debt_workspace_${state.currentUser}`;
+    const workspaceData = {
+      decisions: state.decisions,
+      reflections: state.reflections
+    };
+    localStorage.setItem(workspaceKey, JSON.stringify(workspaceData));
+  } else {
+    localStorage.removeItem('decision_debt_tracker_current_user');
+  }
+}
+
+function resetStateToDefaults() {
+  if (state.currentUser) {
+    state.decisions = [...DEFAULT_DECISIONS];
+    state.reflections = [...DEFAULT_REFLECTIONS];
+    state.selectedDecisionId = null;
+    state.filters = { searchQuery: '', status: 'All', category: 'All' };
+    state.sortOption = 'date-added';
+    saveStateToLocalStorage();
+  }
 }
 
 // Load Demo Data and open Dashboard immediately
 window.loadDemoDataAndOpen = function() {
-  resetStateToDefaults();
+  if (!state.currentUser) {
+    const users = JSON.parse(localStorage.getItem('decision_debt_tracker_users') || '{}');
+    if (!users['guest']) {
+      users['guest'] = 'guest-hash-placeholder';
+      localStorage.setItem('decision_debt_tracker_users', JSON.stringify(users));
+    }
+    state.currentUser = 'guest';
+  }
+  
+  state.decisions = [...DEFAULT_DECISIONS];
+  state.reflections = [...DEFAULT_REFLECTIONS];
+  state.activeTab = 'dashboard';
+  state.selectedDecisionId = null;
+  state.filters = { searchQuery: '', status: 'All', category: 'All' };
+  state.sortOption = 'date-added';
+  saveStateToLocalStorage();
   navigateTo('dashboard');
 };
 
@@ -191,8 +250,14 @@ function initTheme() {
 
 // ================= NAVIGATION MANAGER =================
 window.navigateTo = function(tabName) {
-  state.activeTab = tabName;
+  // Access control check
+  if ((tabName === 'dashboard' || tabName === 'insights') && !state.currentUser) {
+    tabName = 'auth';
+  }
   
+  state.activeTab = tabName;
+  localStorage.setItem('decision_debt_tracker_active_tab', tabName);
+
   // Update header navigation active states
   const navItems = ['landing', 'dashboard', 'insights'];
   navItems.forEach(item => {
@@ -210,7 +275,8 @@ window.navigateTo = function(tabName) {
   const sections = {
     landing: document.getElementById('view-landing'),
     dashboard: document.getElementById('view-app'),
-    insights: document.getElementById('view-insights')
+    insights: document.getElementById('view-insights'),
+    auth: document.getElementById('view-auth')
   };
   
   Object.keys(sections).forEach(key => {
@@ -223,17 +289,27 @@ window.navigateTo = function(tabName) {
     }
   });
 
-  // Header Add Decision button control
-  const addBtn = document.getElementById('btn-header-add');
+  // Nav Actions display toggle
+  const userBadge = document.getElementById('user-badge');
+  const logoutBtn = document.getElementById('btn-logout');
   const startBtn = document.getElementById('btn-header-start');
-  if (addBtn && startBtn) {
-    if (tabName === 'dashboard') {
-      addBtn.style.display = 'inline-flex';
-      startBtn.style.display = 'none';
-    } else {
-      addBtn.style.display = 'none';
-      startBtn.style.display = 'inline-flex';
+  const addBtn = document.getElementById('btn-header-add');
+  
+  if (state.currentUser) {
+    if (userBadge) {
+      userBadge.textContent = `@${state.currentUser}`;
+      userBadge.style.display = 'inline-flex';
     }
+    if (logoutBtn) logoutBtn.style.display = 'inline-flex';
+    if (startBtn) startBtn.style.display = 'none';
+    if (addBtn) {
+      addBtn.style.display = tabName === 'dashboard' ? 'inline-flex' : 'none';
+    }
+  } else {
+    if (userBadge) userBadge.style.display = 'none';
+    if (logoutBtn) logoutBtn.style.display = 'none';
+    if (startBtn) startBtn.style.display = 'inline-flex';
+    if (addBtn) addBtn.style.display = 'none';
   }
 
   // Scroll page to top
@@ -1335,6 +1411,143 @@ function renderInsightsTab() {
     `;
   }).join('');
 }
+
+// ================= AUTHENTICATION ACTIONS =================
+window.toggleAuthTab = function(mode) {
+  const loginTab = document.getElementById('tab-auth-login');
+  const signupTab = document.getElementById('tab-auth-signup');
+  const modeInput = document.getElementById('auth-mode');
+  const title = document.getElementById('auth-title');
+  const subtitle = document.getElementById('auth-subtitle');
+  const submitBtn = document.getElementById('btn-auth-submit');
+  const errorCard = document.getElementById('auth-error-card');
+  
+  if (errorCard) errorCard.style.display = 'none';
+  
+  if (mode === 'login') {
+    loginTab.style.borderBottom = '2px solid var(--accent)';
+    loginTab.style.color = 'var(--text-primary)';
+    loginTab.style.fontWeight = '600';
+    signupTab.style.borderBottom = '2px solid transparent';
+    signupTab.style.color = 'var(--text-secondary)';
+    signupTab.style.fontWeight = '500';
+    
+    modeInput.value = 'login';
+    title.textContent = 'Welcome Back';
+    subtitle.textContent = 'Log in to retrieve your private decision workspace.';
+    submitBtn.textContent = 'Access Workspace';
+  } else {
+    loginTab.style.borderBottom = '2px solid transparent';
+    loginTab.style.color = 'var(--text-secondary)';
+    loginTab.style.fontWeight = '500';
+    signupTab.style.borderBottom = '2px solid var(--accent)';
+    signupTab.style.color = 'var(--text-primary)';
+    signupTab.style.fontWeight = '600';
+    
+    modeInput.value = 'signup';
+    title.textContent = 'Create Account';
+    subtitle.textContent = 'Set a unique username and password to start triaging loops.';
+    submitBtn.textContent = 'Create Free Account';
+  }
+};
+
+window.handleAuthSubmit = async function(e) {
+  e.preventDefault();
+  
+  const mode = document.getElementById('auth-mode').value;
+  const usernameInput = document.getElementById('auth-username');
+  const passwordInput = document.getElementById('auth-password');
+  const errorCard = document.getElementById('auth-error-card');
+  const errorMessage = document.getElementById('auth-error-message');
+  
+  const username = usernameInput.value.trim();
+  const password = passwordInput.value;
+  
+  // Enforce credentials formatting rules: alphanumeric only (letters and numbers)
+  const regex = /^[a-zA-Z0-9]+$/;
+  if (!regex.test(username) || !regex.test(password)) {
+    if (errorCard && errorMessage) {
+      errorCard.style.display = 'flex';
+      errorMessage.textContent = 'Credentials must consist of alphanumeric characters only (letters and numbers). No spaces or special characters allowed.';
+    }
+    return;
+  }
+  
+  if (password.length < 4) {
+    if (errorCard && errorMessage) {
+      errorCard.style.display = 'flex';
+      errorMessage.textContent = 'Password must be at least 4 characters long.';
+    }
+    return;
+  }
+
+  const users = JSON.parse(localStorage.getItem('decision_debt_tracker_users') || '{}');
+  const hashedPassword = await hashStringSHA256(password);
+  
+  if (mode === 'signup') {
+    if (users[username]) {
+      if (errorCard && errorMessage) {
+        errorCard.style.display = 'flex';
+        errorMessage.textContent = 'This username is already taken. Please select another username.';
+      }
+    } else {
+      // Register new user
+      users[username] = hashedPassword;
+      localStorage.setItem('decision_debt_tracker_users', JSON.stringify(users));
+      
+      // Auto-populate new user profile workspace with default sample decisions to keep it alive
+      state.currentUser = username;
+      state.decisions = [...DEFAULT_DECISIONS];
+      state.reflections = [...DEFAULT_REFLECTIONS];
+      
+      usernameInput.value = '';
+      passwordInput.value = '';
+      if (errorCard) errorCard.style.display = 'none';
+      
+      saveStateToLocalStorage();
+      navigateTo('dashboard');
+    }
+  } else {
+    // Login
+    const targetHash = users[username];
+    
+    // Check credentials matching
+    if (targetHash && (targetHash === hashedPassword || (username === 'guest' && targetHash === 'guest-hash-placeholder'))) {
+      state.currentUser = username;
+      
+      // Load user profile specific workspace
+      loadState();
+      
+      usernameInput.value = '';
+      passwordInput.value = '';
+      if (errorCard) errorCard.style.display = 'none';
+      
+      navigateTo('dashboard');
+    } else {
+      if (errorCard && errorMessage) {
+        errorCard.style.display = 'flex';
+        errorMessage.textContent = 'Invalid username or password. Please verify your credentials.';
+      }
+    }
+  }
+};
+
+window.handleLogout = function() {
+  state.currentUser = null;
+  state.decisions = [];
+  state.reflections = [];
+  state.selectedDecisionId = null;
+  
+  localStorage.removeItem('decision_debt_tracker_current_user');
+  
+  // Clear inputs
+  const usernameInput = document.getElementById('auth-username');
+  const passwordInput = document.getElementById('auth-password');
+  if (usernameInput) usernameInput.value = '';
+  if (passwordInput) passwordInput.value = '';
+  
+  navigateTo('landing');
+};
 
 // ================= INITIALIZATION =================
 window.addEventListener('DOMContentLoaded', () => {

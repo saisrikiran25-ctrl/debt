@@ -1879,3 +1879,37 @@ textarea.form-control {
     padding: 0 16px;
   }
 }
+
+/* --- Authentication System styles --- */
+.user-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: var(--radius-full);
+  background-color: var(--accent-light);
+  color: var(--accent);
+  border: 1px solid var(--border-color);
+  margin-right: 8px;
+  max-width: 140px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.auth-tab {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 16px;
+  font-size: 15px;
+  color: var(--text-secondary);
+  transition: var(--transition);
+}
+
+.auth-tab.active {
+  color: var(--text-primary);
+  border-bottom: 2px solid var(--accent);
+}
+
