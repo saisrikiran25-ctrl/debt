@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Decision Debt Tracker is a calm, structured system for triaging open decision loops and reducing decision fatigue.">
+  <title>Decision Debt Tracker — Track the choices you haven't made yet</title>
+  
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+  <!-- Navigation Header -->
+  <header class="site-header">
+    <div class="container nav-container">
+      <div class="logo" onclick="navigateTo('landing')">
+        <svg class="logo-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m11.314 11.314l.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z"></path>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 2v20M2 12h20"></path>
+        </svg>
+        <span>Decision Debt Tracker</span>
+      </div>
+      
+      <nav class="nav-links">
+        <div class="nav-item active" id="nav-landing" onclick="navigateTo('landing')">Home</div>
+        <div class="nav-item" id="nav-dashboard" onclick="navigateTo('dashboard')">Workspace</div>
+        <div class="nav-item" id="nav-insights" onclick="navigateTo('insights')">Reflection & Insights</div>
+      </nav>
+      
+      <div class="nav-actions">
+        <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode">
+          <!-- Moon Icon -->
+          <svg class="moon-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+          </svg>
+          <!-- Sun Icon -->
+          <svg class="sun-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m11.314 11.314l.707-.707M12 8a4 4 0 110 8 4 4 0 010-8z"></path>
+          </svg>
+        </button>
+        <button class="btn btn-primary" id="btn-header-add" onclick="openAddModal()" style="display: none;">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"></path>
+          </svg>
+          Capture Choice
+        </button>
+        <button class="btn btn-secondary" id="btn-header-start" onclick="navigateTo('dashboard')">
+          Open Workspace
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= LANDING SECTION ================= -->
+  <main class="view-section active" id="view-landing">
+    <!-- Hero Block -->
+    <section class="landing-hero">
+      <div class="container">
+        <span class="tagline-badge">A tool for the decisions that quietly drain you.</span>
+        <h1 class="hero-title">You are not overwhelmed by work alone — you are overwhelmed by unresolved choices.</h1>
+        <p class="hero-subtitle">Tasks are visible. Decisions are not. Decision Debt Tracker helps you clear open mental loops before they become mental drag.</p>
+        <div class="hero-ctas">
+          <button class="btn btn-primary btn-lg" onclick="navigateTo('dashboard')">Start Tracking Choices</button>
+          <button class="btn btn-secondary btn-lg" onclick="loadDemoDataAndOpen()">Load Realistic Demo Data</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- App Mockup Preview -->
+    <section class="container">
+      <div class="mockup-container">
+        <div class="mockup-header">
+          <div class="mockup-dot"></div>
+          <div class="mockup-dot"></div>
+          <div class="mockup-dot"></div>
+          <div class="mockup-address">decisiondebt.app/workspace</div>
+        </div>
+        <div class="mockup-body">
+          <div class="mockup-sidebar">
+            <div style="height: 12px; width: 60px; background-color: var(--border-color); border-radius: 4px; margin-bottom: 8px;"></div>
+            <div style="height: 24px; background-color: var(--bg-secondary); border-radius: 4px;"></div>
+            <div style="height: 24px; background-color: var(--bg-secondary); border-radius: 4px;"></div>
+            <div style="height: 24px; background-color: var(--bg-secondary); border-radius: 4px;"></div>
+            <div style="height: 12px; width: 80px; background-color: var(--border-color); border-radius: 4px; margin-top: 16px; margin-bottom: 8px;"></div>
+            <div style="height: 20px; background-color: var(--bg-secondary); border-radius: 4px; width: 80%;"></div>
+            <div style="height: 20px; background-color: var(--bg-secondary); border-radius: 4px; width: 90%;"></div>
+            <div style="height: 20px; background-color: var(--bg-secondary); border-radius: 4px; width: 70%;"></div>
+          </div>
+          <div class="mockup-content">
+            <div style="display: flex; gap: 16px;">
+              <div style="flex: 1; height: 64px; border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; background-color: var(--bg-card);">
+                <div style="height: 8px; width: 40px; background-color: var(--accent-light); border-radius: 4px; margin-bottom: 8px;"></div>
+                <div style="height: 12px; width: 80px; background-color: var(--text-tertiary); border-radius: 4px;"></div>
+              </div>
+              <div style="flex: 1; height: 64px; border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; background-color: var(--bg-card);">
+                <div style="height: 8px; width: 40px; background-color: var(--color-deferred-bg); border-radius: 4px; margin-bottom: 8px;"></div>
+                <div style="height: 12px; width: 60px; background-color: var(--text-tertiary); border-radius: 4px;"></div>
+              </div>
+              <div style="flex: 1; height: 64px; border: 1px solid var(--accent); border-radius: 8px; padding: 12px; background: linear-gradient(135deg, var(--bg-card) 60%, var(--accent-light));">
+                <div style="height: 8px; width: 60px; background-color: var(--accent); border-radius: 4px; margin-bottom: 8px;"></div>
+                <div style="height: 14px; width: 100px; background-color: var(--accent); border-radius: 4px; opacity: 0.3;"></div>
+              </div>
+            </div>
+            <div style="height: 48px; border: 1px solid var(--border-color); border-radius: 8px; background-color: var(--bg-card); display: flex; align-items: center; padding: 0 16px;">
+              <div style="height: 14px; width: 220px; background-color: var(--border-color); border-radius: 4px;"></div>
+            </div>
+            <div style="height: 120px; border: 1px solid var(--border-color); border-radius: 8px; background-color: var(--bg-card); padding: 16px;">
+              <div style="display: flex; justify-content: space-between; margin-bottom: 12px;">
+                <div style="height: 16px; width: 180px; background-color: var(--text-primary); border-radius: 4px; opacity: 0.8;"></div>
+                <div style="height: 18px; width: 60px; background-color: var(--color-open-bg); border-radius: 12px;"></div>
+              </div>
+              <div style="height: 10px; width: 90%; background-color: var(--border-color); border-radius: 4px; margin-bottom: 8px;"></div>
+              <div style="height: 10px; width: 60%; background-color: var(--border-color); border-radius: 4px; margin-bottom: 16px;"></div>
+              <div style="display: flex; gap: 16px; border-top: 1px dashed var(--border-color); padding-top: 12px;">
+                <div style="height: 10px; width: 60px; background-color: var(--border-color); border-radius: 4px;"></div>
+                <div style="height: 10px; width: 80px; background-color: var(--border-color); border-radius: 4px;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Why Decisions Aren't Tasks Section -->
+    <section class="container" style="margin-bottom: 96px;">
+      <h2 class="landing-section-title">Because unresolved decisions are a hidden productivity tax</h2>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon-wrapper">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+          </div>
+          <h3 class="feature-title">Vague Decision Fatigue</h3>
+          <p class="feature-desc">Unmade choices create subconscious background drag. You procrastinate on standard tasks because the macro decision remains open.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon-wrapper">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 002 2h2a2 2 0 002-2z"></path></svg>
+          </div>
+          <h3 class="feature-title">Emotional vs Actual Impact</h3>
+          <p class="feature-desc">We overthink choices with low stakes because they feel emotionally loud. Triage them cleanly by separating impact from intensity.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon-wrapper">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
+          </div>
+          <h3 class="feature-title">Reversibility Triage</h3>
+          <p class="feature-desc">Classify choices by reversibility (one-way vs two-way doors). Highly reversible decisions should be made quickly with 70% confidence.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- How it works (Process) -->
+    <section class="process-section">
+      <div class="container">
+        <h2 class="landing-section-title" style="margin-bottom: 40px;">Turn mental loops into clear next moves</h2>
+        <div class="process-steps">
+          <div class="process-step">
+            <div class="process-step-num">01</div>
+            <h3 class="process-step-title">Quick Capture</h3>
+            <p class="process-step-desc">Write down the "should I or shouldn't I?" dilemma instantly before it slips back into the background noise.</p>
+          </div>
+          <div class="process-step">
+            <div class="process-step-num">02</div>
+            <h3 class="process-step-title">Weight Parameters</h3>
+            <p class="process-step-desc">Rate the emotional weight, cost of delay, urgency, and reversibility using simple structured scales.</p>
+          </div>
+          <div class="process-step">
+            <div class="process-step-num">03</div>
+            <h3 class="process-step-title">Isolate the Gap</h3>
+            <p class="process-step-desc">Define the exact piece of missing information or the next smallest micro-move instead of solving the macro dilemma.</p>
+          </div>
+          <div class="process-step">
+            <div class="process-step-num">04</div>
+            <h3 class="process-step-title">Close the Loop</h3>
+            <p class="process-step-desc">Transition to Decide, Defer, or Drop status to permanently release cognitive resources.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ideal Users -->
+    <section class="container users-section">
+      <h2 class="landing-section-title">Designed for high-friction decisions</h2>
+      <div class="users-grid">
+        <div class="user-card">
+          <span class="user-tag">Founders & Operators</span>
+          <h3 class="user-title">Handling High-Volume Choice Drag</h3>
+          <p class="user-desc">Triage priority vendors, side projects, marketing initiatives, and structural features without analysis paralysis.</p>
+        </div>
+        <div class="user-card">
+          <span class="user-tag">Students & Grads</span>
+          <h3 class="user-title">Career & Academic Pathing</h3>
+          <p class="user-desc">Organize internship choices, scholarship plans, course electives, and freelance gigs with deadlines and weight.</p>
+        </div>
+        <div class="user-card">
+          <span class="user-tag">Early-Career Pros</span>
+          <h3 class="user-title">Upskilling & Professional Growth</h3>
+          <p class="user-desc">Assess job offers, side hustles, relocations, and skills certifications without drowning in advice fatigue.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Call to Action Footer -->
+    <section class="footer-cta">
+      <div class="container">
+        <h2 class="footer-cta-title">Clear your mind. Triage your loops.</h2>
+        <p class="footer-cta-desc">Start organizing your choices today. Reclaim the cognitive bandwidth spent on unmade decisions.</p>
+        <button class="btn btn-primary btn-lg" onclick="navigateTo('dashboard')">Enter App Workspace</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= MAIN APP WORKSPACE ================= -->
+  <main class="view-section" id="view-app">
+    <div class="container app-layout">
+      
+      <!-- Sidebar Filters panel -->
+      <aside class="app-sidebar">
+        <div>
+          <h3 class="sidebar-block-title">Filter by Status</h3>
+          <ul class="filter-list" id="status-filters">
+            <!-- Rendered Dynamically -->
+          </ul>
+        </div>
+        
+        <div>
+          <h3 class="sidebar-block-title">Filter by Category</h3>
+          <ul class="filter-list" id="category-filters">
+            <!-- Rendered Dynamically -->
+          </ul>
+        </div>
+        
+        <div style="border-top: 1px solid var(--border-color); padding-top: 20px; text-align: center;">
+          <button class="btn btn-secondary btn-ghost" onclick="resetAllFilters()" style="width: 100%;">
+            Reset Filters
+          </button>
+        </div>
+      </aside>
+      
+      <!-- Main Feed panel -->
+      <div class="app-main">
+        
+        <!-- Metrics Row -->
+        <section class="metrics-panel" id="metrics-panel">
+          <!-- Rendered Dynamically -->
+        </section>
+        
+        <!-- Quick Capture Form Bar -->
+        <section class="quick-capture-wrapper">
+          <form id="quick-capture-form" onsubmit="handleQuickCapture(event)">
+            <div class="quick-capture-box">
+              <svg class="quick-capture-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+              </svg>
+              <input type="text" class="quick-capture-input" id="quick-capture-input" placeholder="Capture an unresolved choice... (e.g., 'Should I apply to this internship?')" required>
+              <button type="submit" class="btn btn-primary">Triage</button>
+            </div>
+          </form>
+        </section>
+        
+        <!-- Toolbar Feed Controls -->
+        <section class="feed-toolbar">
+          <div class="toolbar-left">
+            <div class="search-box">
+              <svg class="search-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+              </svg>
+              <input type="text" class="search-input" id="search-input" placeholder="Search decisions..." oninput="handleSearch(this.value)">
+            </div>
+            
+            <div class="sort-select-wrapper">
+              <span>Sort:</span>
+              <select class="sort-select" id="sort-select" onchange="handleSort(this.value)">
+                <option value="date-added">Date Captured</option>
+                <option value="urgency-high">Urgency (High First)</option>
+                <option value="weight-high">Emotional Weight (High First)</option>
+                <option value="delay-high">Cost of Delay (High First)</option>
+                <option value="reversibility-high">Reversibility (High First)</option>
+                <option value="deadline-soon">Deadline (Soonest First)</option>
+              </select>
+            </div>
+          </div>
+          
+          <button class="btn btn-primary" onclick="openAddModal()">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"></path>
+            </svg>
+            Add Decision
+          </button>
+        </section>
+        
+        <!-- Split Workspace Pane -->
+        <div class="workspace-pane">
+          <!-- Decisions card Feed -->
+          <div class="decision-feed-container">
+            <!-- Needs Attention Row (Optional overlay) -->
+            <div id="attention-row-container" style="display: none;">
+              <h3 class="section-subtitle">Needs Attention Now</h3>
+              <div class="attention-row" id="attention-row">
+                <!-- Rendered dynamically -->
+              </div>
+            </div>
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <h3 class="section-subtitle">All Decisions</h3>
+              <span style="font-size: 12px; color: var(--text-tertiary);" id="filtered-count-display"></span>
+            </div>
+            
+            <div class="decision-feed" id="decision-feed">
+              <!-- Rendered Dynamically -->
+            </div>
+          </div>
+          
+          <!-- Detail Panel (Fixed / Sticky container) -->
+          <div class="detail-container">
+            <div id="detail-panel-placeholder" class="detail-placeholder">
+              <svg class="detail-placeholder-icon" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+              </svg>
+              <p>Select a decision from the feed to view parameters, capture history logs, review smart alerts, and decide the next micro-move.</p>
+            </div>
+            
+            <div id="detail-panel-content" class="detail-panel" style="display: none;">
+              <!-- Rendered Dynamically -->
+            </div>
+          </div>
+        </div>
+      </div>
+      
+    </div>
+  </main>
+
+  <!-- ================= WEEKLY REVIEW & INSIGHTS VIEW ================= -->
+  <main class="view-section" id="view-insights">
+    <div class="container insights-layout">
+      <!-- Main Insights feed -->
+      <div class="insights-main">
+        <div class="insights-hero-card">
+          <div class="insights-hero-text">
+            <h2 class="insights-hero-title">Your Reflection & Insights</h2>
+            <p class="insights-hero-desc">Review patterns in your unmade choices. Closing open loops builds clarity and releases background cognitive strain.</p>
+          </div>
+          <div class="insights-hero-badge" id="insights-load-status">
+            Calm
+          </div>
+        </div>
+        
+        <!-- Smart Highlight Categories -->
+        <h3 class="section-subtitle">Triage Insights & Interventions</h3>
+        <div class="smart-insights-grid" id="smart-insights-grid">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+      
+      <!-- Side reflection input -->
+      <aside class="reflection-sidebar">
+        <div class="reflection-panel">
+          <h3 class="reflection-panel-title">Weekly Reflection</h3>
+          <p class="reflection-prompt" id="reflection-prompt">"How is decision drag currently affecting your focus? Write a brief reflection to offload the pressure."</p>
+          <textarea class="reflection-textarea" id="reflection-input" placeholder="Offload your thoughts... What decisions are feeling heaviest? Why?"></textarea>
+          <button class="btn btn-primary" onclick="saveReflection()">Save Reflection Note</button>
+        </div>
+        
+        <div>
+          <h3 class="sidebar-block-title">Reflection Log</h3>
+          <div class="reflection-history" id="reflection-history">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- ================= STATIC FOOTER ================= -->
+  <footer class="footer">
+    <div class="container">
+      <p>© 2026 Decision Debt Tracker. Built for the decisions that quietly drain you.</p>
+    </div>
+  </footer>
+
+  <!-- ================= ADD / EDIT DECISION MODAL ================= -->
+  <div class="modal-overlay" id="decision-modal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-title-text">Triage Unresolved Decision</h2>
+        <button class="modal-close" onclick="closeAddModal()" aria-label="Close modal">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      
+      <form id="decision-form" onsubmit="handleFormSubmit(event)">
+        <!-- Hidden field for editing state -->
+        <input type="hidden" id="form-decision-id">
+        
+        <div class="modal-body">
+          <!-- Title -->
+          <div class="form-group">
+            <label class="form-label" for="form-title">The Decision Dilemma</label>
+            <span class="form-label-desc">Write your choice in the form of a question. (e.g. "Should I switch electives?")</span>
+            <input type="text" class="form-control" id="form-title" placeholder="Should I..." required>
+          </div>
+          
+          <!-- Context / Explanation -->
+          <div class="form-group">
+            <label class="form-label" for="form-context">Context & Details</label>
+            <span class="form-label-desc">Briefly describe the circumstances and what has kept this open.</span>
+            <textarea class="form-control" id="form-context" placeholder="Add details..."></textarea>
+          </div>
+          
+          <!-- Category & Deadline -->
+          <div class="form-row">
+            <div>
+              <label class="form-label" for="form-category">Category</label>
+              <select class="form-control" id="form-category" required>
+                <option value="Career">Career</option>
+                <option value="Academics">Academics</option>
+                <option value="Applications">Applications</option>
+                <option value="Money">Money</option>
+                <option value="Relationships">Relationships</option>
+                <option value="Health">Health</option>
+                <option value="Projects">Projects</option>
+                <option value="Social">Social</option>
+                <option value="Life Admin">Life Admin</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label" for="form-deadline">Deadline (Optional)</label>
+              <input type="date" class="form-control" id="form-deadline">
+            </div>
+          </div>
+          
+          <!-- Urgency & Reversibility & Cost of Delay -->
+          <div class="form-row-three">
+            <div>
+              <label class="form-label" for="form-urgency">Urgency</label>
+              <select class="form-control" id="form-urgency">
+                <option value="Low">Low</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="High">High</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label" for="form-reversibility">Reversibility</label>
+              <select class="form-control" id="form-reversibility">
+                <option value="High" selected>Highly Reversible</option>
+                <option value="Medium">Semi-Reversible</option>
+                <option value="Low">Irreversible</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label" for="form-delay">Cost of Delay</label>
+              <select class="form-control" id="form-delay">
+                <option value="Low">Low</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="High">High</option>
+              </select>
+            </div>
+          </div>
+          
+          <!-- Emotional weight slider -->
+          <div class="form-group">
+            <label class="form-label" for="form-weight">Emotional Weight (1 - 10)</label>
+            <span class="form-label-desc">How heavily is this sitting in your thoughts? (1 = barely notice, 10 = constant loop)</span>
+            <div class="range-slider-wrapper">
+              <input type="range" class="range-slider" id="form-weight" min="1" max="10" value="5" oninput="updateRangeVal(this.value, 'weight-val')">
+              <span class="range-val" id="weight-val">5</span>
+            </div>
+          </div>
+
+          <!-- Confidence Level -->
+          <div class="form-group">
+            <label class="form-label" for="form-confidence">Current Decision Confidence (1 - 5)</label>
+            <span class="form-label-desc">How close are you to making this decision? (1 = totally blind/stuck, 5 = ready to pull trigger)</span>
+            <div class="range-slider-wrapper">
+              <input type="range" class="range-slider" id="form-confidence" min="1" max="5" value="3" oninput="updateRangeVal(this.value, 'confidence-val')">
+              <span class="range-val" id="confidence-val">3</span>
+            </div>
+          </div>
+          
+          <!-- Missing Information & Next Smallest Action -->
+          <div class="form-group">
+            <label class="form-label" for="form-missing-info">Missing Information (The Gap)</label>
+            <span class="form-label-desc">What single piece of data is missing? (e.g. "Waiting for response from Sarah", "Need internship rate info")</span>
+            <input type="text" class="form-control" id="form-missing-info" placeholder="What key input is missing?">
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label" for="form-next-move">Next Smallest Move</label>
+            <span class="form-label-desc">What is the absolute smallest, easiest next action you can take to unblock this? (e.g. "Draft email", "Google bus schedules")</span>
+            <input type="text" class="form-control" id="form-next-move" placeholder="What is the micro-step?" required>
+          </div>
+          
+          <!-- Notes -->
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" for="form-notes">Additional Notes</label>
+            <textarea class="form-control" id="form-notes" placeholder="Any pros/cons or details..."></textarea>
+          </div>
+        </div>
+        
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeAddModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btn-submit-form">Triage Choice</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Mobile Drawer Overlay backdrop -->
+  <div class="drawer-overlay" id="drawer-overlay" onclick="closeMobileDrawer()"></div>
+
+  <!-- Dynamic Lucide Icons Loader Script -->
+  <script src="./app.js"></script>
+</body>
+</html>
